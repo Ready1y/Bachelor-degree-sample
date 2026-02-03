@@ -1,0 +1,21 @@
+{
+    "United States": [
+      { "name": "Nirvana", "genre": "Grunge" },
+      { "name": "Metallica", "genre": "Heavy Metal" },
+      { "name": "Foo Fighters", "genre": "Alternative Rock" },
+      { "name": "Red Hot Chili Peppers", "genre": "Alternative Rock / Funk Rock" },
+      { "name": "Green Day", "genre": "Punk Rock" },
+      { "name": "Linkin Park", "genre": "Alternative Metal" },
+      { "name": "Pearl Jam", "genre": "Grunge" }
+    ],
+    "Poland": [
+      { "name": "Behemoth", "genre": "Black / Death Metal" },
+      { "name": "Dżem", "genre": "Blues Rock" },
+      { "name": "Kult", "genre": "Alternative Rock" },
+      { "name": "Coma", "genre": "Hard Rock" },
+      { "name": "Riverside", "genre": "Progressive Rock" },
+      { "name": "TSA", "genre": "Heavy Metal" },
+      { "name": "Perfect", "genre": "Rock" }
+    ]
+  }
+
