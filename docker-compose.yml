@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: music-map-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: music_map
+    ports:
+      - "5432:5432"
+    volumes:
+      - music_map_data:/var/lib/postgresql/data
+
+volumes:
+  music_map_data:

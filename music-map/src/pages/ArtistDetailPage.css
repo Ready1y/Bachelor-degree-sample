@@ -1,0 +1,211 @@
+.detail-page {
+  min-height: 100vh;
+  padding: 2rem;
+  max-width: 900px;
+  margin: 0 auto;
+  background: #0f1118;
+  color: #e8ecf4;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: #9ab0e8;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.detail-hero {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  align-items: flex-start;
+}
+
+.detail-hero-img {
+  width: 160px;
+  height: 160px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.detail-hero-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2d4a7a;
+  font-size: 3rem;
+  color: #dce6ff;
+}
+
+.detail-hero-text h1 {
+  margin: 0 0 0.35rem;
+  font-size: 2rem;
+}
+
+.detail-disambiguation {
+  color: #8b98b8;
+  margin: 0 0 0.25rem;
+  font-style: italic;
+}
+
+.detail-type {
+  color: #8b98b8;
+  margin: 0 0 0.75rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.detail-card {
+  background: #1a1f2e;
+  border: 1px solid #2a3148;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+.detail-card-wide {
+  grid-column: 1 / -1;
+}
+
+.detail-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7d8db5;
+}
+
+.detail-card p {
+  margin: 0;
+}
+
+.detail-card a {
+  color: #9ab0e8;
+}
+
+.detail-error {
+  color: #ff8a8a;
+}
+
+.genre-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.genre-tag {
+  background: #2d4a7a;
+  color: #dce6ff;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.detail-section {
+  margin-bottom: 2rem;
+}
+
+.detail-section h2 {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+  color: #dce6ff;
+}
+
+.albums-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+.album-card {
+  background: #1a1f2e;
+  border: 1px solid #2a3148;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.album-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.album-cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #252d45;
+  font-size: 2rem;
+  color: #7d8db5;
+}
+
+.album-info {
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.album-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.album-meta {
+  font-size: 0.72rem;
+  color: #7d8db5;
+}
+
+.recordings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #1a1f2e;
+  border: 1px solid #2a3148;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.recordings-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid #2a3148;
+}
+
+.recordings-list li:last-child {
+  border-bottom: none;
+}
+
+.recording-title {
+  font-size: 0.9rem;
+}
+
+.recording-duration {
+  font-size: 0.8rem;
+  color: #7d8db5;
+}
+
+@media (max-width: 600px) {
+  .detail-hero {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

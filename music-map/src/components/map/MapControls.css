@@ -1,0 +1,68 @@
+.map-controls {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 220px;
+}
+
+.map-controls-active-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #2d4a7a;
+  color: #dce6ff;
+  padding: 0.4rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+}
+
+.map-controls-active-filter button {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+}
+
+.map-control-btn {
+  padding: 0.5rem 0.85rem;
+  background: #1a2035;
+  border: 1px solid #3d4f7c;
+  border-radius: 8px;
+  color: #dce6ff;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.map-control-btn:hover {
+  background: #252d45;
+}
+
+.map-control-btn.active {
+  background: #627BC1;
+  border-color: #8fa4e8;
+  color: #fff;
+}
+
+.map-controls-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #8b98b8;
+  line-height: 1.35;
+}
+
+.bbox-overlay {
+  position: absolute;
+  border: 2px dashed #627BC1;
+  background: rgba(98, 123, 193, 0.15);
+  pointer-events: none;
+  z-index: 9;
+}
