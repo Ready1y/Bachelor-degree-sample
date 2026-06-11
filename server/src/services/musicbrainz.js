@@ -57,7 +57,6 @@ export async function findAreaMbid(areaName) {
   return area?.id || data.areas?.[0]?.id || null;
 }
 
-/** Search artists by country ISO code, ranked by MusicBrainz relevance score */
 export async function searchPopularArtists(countryIso2, areaName, limit = 30) {
   const queries = [
     `country:${countryIso2} AND (type:group OR type:person)`,
@@ -77,7 +76,6 @@ export async function searchPopularArtists(countryIso2, areaName, limit = 30) {
   return [];
 }
 
-/** Fallback: browse artists by area MBID when search returns nothing */
 export async function browseArtistsByArea(areaMbid, limit = 100) {
   const data = await mbFetch(`/artist?area=${areaMbid}&fmt=json&limit=${limit}`);
   return data.artists || [];

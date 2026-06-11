@@ -23,20 +23,29 @@ async function fetchCountryGeometries() {
   }
   const geojson = await response.json();
   const byIso3 = new Map();
+  const byName = new Map();
 
   for (const feature of geojson.features) {
-    const iso3 = feature.properties?.['ISO_A3'];
+    const props = feature.properties || {};
+    const iso3 =
+      props['ISO3166-1-Alpha-3'] ||
+      props['ISO_A3'] ||
+      props['ADM0_A3'];
+    const name = props.name || props.NAME;
+    if (name) byName.set(name.toLowerCase(), feature.geometry);
     if (iso3 && iso3 !== '-99') {
       byIso3.set(iso3, feature.geometry);
     }
   }
 
-  return byIso3;
+  return { byIso3, byName };
 }
 
-async function seedCountries(geometries) {
+async function seedCountries({ byIso3, byName }) {
   for (const country of MUSIC_COUNTRIES) {
-    const geometry = geometries.get(country.iso3);
+    const geometry =
+      byIso3.get(country.iso3) ||
+      byName.get(country.name.toLowerCase());
     const geomJson = geometry ? JSON.stringify(geometry) : null;
 
     await query(
@@ -51,8 +60,8 @@ async function seedCountries(geometries) {
        )
        ON CONFLICT (iso_alpha2) DO UPDATE SET
          name = EXCLUDED.name,
-         geom = COALESCE(EXCLUDED.geom, countries.geom),
-         centroid = COALESCE(EXCLUDED.centroid, countries.centroid)`,
+         geom = EXCLUDED.geom,
+         centroid = EXCLUDED.centroid`,
       [country.iso2, country.iso3, country.name, [country.name], geomJson]
     );
   }
@@ -136,8 +145,8 @@ async function seedBandsFromJson() {
 
 async function seed() {
   console.log('Fetching country geometries...');
-  const geometries = await fetchCountryGeometries();
-  await seedCountries(geometries);
+  const geometryMaps = await fetchCountryGeometries();
+  await seedCountries(geometryMaps);
   await seedBandsFromJson();
   console.log('Seed complete.');
   await pool.end();

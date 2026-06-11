@@ -92,6 +92,37 @@ ALTER TABLE artists ADD COLUMN IF NOT EXISTS disambiguation VARCHAR(256);
 CREATE INDEX IF NOT EXISTS idx_releases_artist ON releases(artist_id);
 CREATE INDEX IF NOT EXISTS idx_recordings_artist ON recordings(artist_id);
 CREATE INDEX IF NOT EXISTS idx_artists_score ON artists(mb_score DESC);
+
+CREATE TABLE IF NOT EXISTS tour_routes (
+  id SERIAL PRIMARY KEY,
+  artist_id INT REFERENCES artists(id) ON DELETE CASCADE,
+  tour_name VARCHAR(256) NOT NULL,
+  tour_year SMALLINT,
+  description TEXT,
+  route_geom GEOMETRY(LineString, 4326),
+  source VARCHAR(64) DEFAULT 'manual'
+);
+
+CREATE TABLE IF NOT EXISTS tour_stops (
+  id SERIAL PRIMARY KEY,
+  tour_id INT REFERENCES tour_routes(id) ON DELETE CASCADE,
+  stop_order SMALLINT NOT NULL,
+  city_name VARCHAR(128) NOT NULL,
+  venue_name VARCHAR(256),
+  event_date DATE,
+  country_iso2 CHAR(2),
+  geom GEOMETRY(Point, 4326)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tour_routes_artist ON tour_routes(artist_id);
+CREATE INDEX IF NOT EXISTS idx_tour_routes_geom ON tour_routes USING GIST (route_geom);
+CREATE INDEX IF NOT EXISTS idx_tour_stops_geom ON tour_stops USING GIST (geom);
+
+ALTER TABLE recordings ADD COLUMN IF NOT EXISTS release_id INT REFERENCES releases(id) ON DELETE CASCADE;
+ALTER TABLE recordings ADD COLUMN IF NOT EXISTS track_position SMALLINT;
+CREATE INDEX IF NOT EXISTS idx_recordings_release ON recordings(release_id);
+
+ALTER TABLE tour_stops ADD COLUMN IF NOT EXISTS crowd_size INT;
 `;
 
 async function migrate() {

@@ -1,6 +1,13 @@
 import './MapControls.css';
 
-function MapControls({ genre, bboxMode, onToggleBbox, onClearGenre }) {
+function MapControls({
+  genre,
+  countryFilter,
+  drawMode,
+  toursActive,
+  onToggleDraw,
+  onClearGenre,
+}) {
   return (
     <div className="map-controls">
       {genre && (
@@ -13,18 +20,20 @@ function MapControls({ genre, bboxMode, onToggleBbox, onClearGenre }) {
       )}
       <button
         type="button"
-        className={`map-control-btn ${bboxMode ? 'active' : ''}`}
-        onClick={onToggleBbox}
-        title="Draw a rectangle to select a region"
+        className={`map-control-btn ${drawMode ? 'active' : ''}`}
+        onClick={onToggleDraw}
+        title="Draw a freehand shape to select countries"
       >
-        {bboxMode ? 'Cancel selection' : 'Select region'}
+        {drawMode ? 'Cancel drawing' : '✏ Draw region'}
       </button>
       <p className="map-controls-hint">
-        {bboxMode
-          ? 'Drag on the map to select an area'
-          : genre
-            ? 'Map shows only matching artists'
-            : 'Click a country to explore'}
+        {drawMode
+          ? 'Hold the mouse and draw a shape around the countries you want'
+          : toursActive
+            ? 'Hover a stop to see tours through that city'
+            : genre || countryFilter
+              ? 'Map filtered by your selection'
+              : 'Click a country to explore, or open the Tours tab'}
       </p>
     </div>
   );

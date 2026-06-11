@@ -6,7 +6,9 @@ const router = Router();
 router.get('/', async (req, res, next) => {
   try {
     const [countries, artists, genres, syncs] = await Promise.all([
-      query('SELECT COUNT(*)::int AS count FROM countries'),
+      query(
+        'SELECT COUNT(DISTINCT country_id)::int AS count FROM artists WHERE country_id IS NOT NULL'
+      ),
       query('SELECT COUNT(*)::int AS count FROM artists'),
       query('SELECT COUNT(*)::int AS count FROM genres'),
       query(
@@ -19,7 +21,7 @@ router.get('/', async (req, res, next) => {
     const byCountry = await query(
       `SELECT c.iso_alpha2, c.name, COUNT(a.id)::int AS artist_count
        FROM countries c
-       LEFT JOIN artists a ON a.country_id = c.id
+       JOIN artists a ON a.country_id = c.id
        GROUP BY c.id
        ORDER BY artist_count DESC`
     );

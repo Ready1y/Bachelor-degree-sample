@@ -14,7 +14,6 @@ export const config = {
     'MusicMapDiploma/1.0 (contact@example.com)',
 };
 
-/** 25 countries with major global music markets */
 export const MUSIC_COUNTRIES = [
   { iso2: 'US', iso3: 'USA', name: 'United States', mbArea: 'United States' },
   { iso2: 'GB', iso3: 'GBR', name: 'United Kingdom', mbArea: 'United Kingdom' },
@@ -40,7 +39,8 @@ export const MUSIC_COUNTRIES = [
   { iso2: 'CH', iso3: 'CHE', name: 'Switzerland', mbArea: 'Switzerland' },
   { iso2: 'NZ', iso3: 'NZL', name: 'New Zealand', mbArea: 'New Zealand' },
   { iso2: 'IN', iso3: 'IND', name: 'India', mbArea: 'India' },
-  { iso2: 'RU', iso3: 'RUS', name: 'Russia', mbArea: 'Russia' },
 ];
+
+export const EXCLUDED_COUNTRIES = ['RU'];
 
 export const ARTISTS_PER_COUNTRY = 30;

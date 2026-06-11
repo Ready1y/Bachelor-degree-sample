@@ -198,6 +198,126 @@
   color: #7d8db5;
 }
 
+.tour-card {
+  background: #1a1f2e;
+  border: 1px solid #2a3148;
+  border-left: 3px solid #f5c542;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.tour-card h3 {
+  margin: 0 0 0.5rem;
+  color: #f5c542;
+  font-size: 1rem;
+}
+
+.tour-desc {
+  color: #9aa8c7;
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+}
+
+.tour-source {
+  color: #7d8db5;
+  font-size: 0.78rem;
+  margin: 0 0 0.75rem;
+}
+
+.tour-stops-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.tour-stops-list li {
+  margin-bottom: 0.35rem;
+}
+
+.detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid #3d4f7c;
+  border-radius: 8px;
+  color: #9ab0e8;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.edit-link:hover {
+  background: #1e2640;
+  color: #fff;
+}
+
+.edit-link-small {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+}
+
+.tour-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tour-card-head h3 {
+  margin: 0;
+}
+
+.song-group {
+  margin-bottom: 1.5rem;
+}
+
+.song-group-title {
+  display: block;
+  font-weight: 700;
+  color: #f5c542;
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+  text-decoration: none;
+}
+
+a.song-group-title:hover {
+  text-decoration: underline;
+}
+
+.song-group-other {
+  color: #9aa8c7;
+}
+
+.albums-grid a.album-card {
+  text-decoration: none;
+  color: inherit;
+}
+
+.tour-map-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.45rem 0.9rem;
+  background: #f5c542;
+  color: #1a1f2e;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+.tour-map-link:hover {
+  background: #ffd968;
+}
+
 @media (max-width: 600px) {
   .detail-hero {
     flex-direction: column;

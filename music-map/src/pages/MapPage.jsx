@@ -1,38 +1,63 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import MapView from '../components/map/MapView';
 import CountryPanel from '../components/map/CountryPanel';
+import { api } from '../services/api';
 import './MapPage.css';
 
 function MapPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tourArtistId = searchParams.get('tour');
+
   const [selectedCountry, setSelectedCountry] = useState(null);
+  const [countryFilters, setCountryFilters] = useState([]);
   const [genre, setGenre] = useState('');
-  const [bboxArtists, setBboxArtists] = useState(null);
-  const [bboxLabel, setBboxLabel] = useState(null);
+  const [selectedTourIds, setSelectedTourIds] = useState([]);
+
+  useEffect(() => {
+    if (!tourArtistId) return;
+    api
+      .getArtistTours(tourArtistId)
+      .then((tours) => {
+        const ids = (tours || []).map((t) => t.id);
+        if (ids.length) setSelectedTourIds(ids);
+      })
+      .catch(() => {});
+  }, [tourArtistId]);
+
+  const handleToursChange = useCallback(
+    (ids) => {
+      setSelectedTourIds(ids);
+      if (tourArtistId) setSearchParams({});
+    },
+    [tourArtistId, setSearchParams]
+  );
 
   const handleCountrySelect = useCallback((country) => {
     setSelectedCountry(country);
-    setBboxArtists(null);
-    setBboxLabel(null);
+    setCountryFilters(country?.iso_alpha2 ? [country.iso_alpha2] : []);
   }, []);
 
-  const handleBboxSelect = useCallback((artists, bbox) => {
-    setBboxArtists(artists);
-    setBboxLabel(
-      `Region: ${bbox.south.toFixed(1)}°–${bbox.north.toFixed(1)}°N, ${bbox.west.toFixed(1)}°–${bbox.east.toFixed(1)}°E`
-    );
+  const handleCountryFiltersChange = useCallback((codes) => {
+    setCountryFilters(codes);
+    if (codes.length !== 1) setSelectedCountry(null);
+  }, []);
+
+  const handleBboxCountries = useCallback((countries) => {
+    const codes = countries.map((c) => c.iso_alpha2);
+    setCountryFilters(codes);
     setSelectedCountry(null);
   }, []);
 
   const handleGenreChange = useCallback((value) => {
     setGenre(value);
-    setBboxArtists(null);
-    setBboxLabel(null);
   }, []);
 
-  const clearBbox = useCallback(() => {
-    setBboxArtists(null);
-    setBboxLabel(null);
+  const clearAllFilters = useCallback(() => {
+    setGenre('');
+    setCountryFilters([]);
+    setSelectedCountry(null);
   }, []);
 
   return (
@@ -40,24 +65,29 @@ function MapPage() {
       <Sidebar
         selectedCountry={selectedCountry}
         onCountrySelect={handleCountrySelect}
+        countryFilters={countryFilters}
+        onCountryFiltersChange={handleCountryFiltersChange}
         genre={genre}
         onGenreChange={handleGenreChange}
-        bboxArtists={bboxArtists}
-        bboxLabel={bboxLabel}
-        onClearBbox={clearBbox}
+        onClearAll={clearAllFilters}
+        selectedTourIds={selectedTourIds}
+        onToursChange={handleToursChange}
+        defaultTab={tourArtistId ? 'tours' : 'artists'}
       />
       <main className="map-main">
         <MapView
           selectedIso2={selectedCountry?.iso_alpha2}
           genre={genre}
+          countryFilters={countryFilters}
+          selectedTourIds={selectedTourIds}
           onCountrySelect={handleCountrySelect}
-          onBboxSelect={handleBboxSelect}
+          onBboxCountries={handleBboxCountries}
           onClearGenre={() => handleGenreChange('')}
         />
         <CountryPanel
           country={selectedCountry}
           genre={genre}
-          onClose={() => setSelectedCountry(null)}
+          onClose={() => handleCountrySelect(null)}
         />
       </main>
     </div>

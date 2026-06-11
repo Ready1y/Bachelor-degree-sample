@@ -7,35 +7,52 @@ import {
   COUNTRY_SOURCE,
   COUNTRY_FILL,
   COUNTRY_OUTLINE,
-  ARTISTS_SOURCE,
-  UNCLUSTERED_LAYER,
+  TOURS_SOURCE,
+  TOUR_LINE_LAYER,
+  TOUR_STOP_LAYER,
   buildChoroplethFillColor,
   buildFillOpacity,
-  addArtistClusterLayers,
-  setArtistLayersVisible,
+  addTourLayers,
+  setTourLayersVisible,
+  addDrawLayers,
+  updateDrawPath,
 } from './mapLayers';
 import '../Map.css';
+
+const MAP_VIEW_KEY = 'music-map-view';
+
+function loadSavedView() {
+  try {
+    const saved = sessionStorage.getItem(MAP_VIEW_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch {
+    /* corrupted state */
+  }
+  return null;
+}
 
 function MapView({
   selectedIso2,
   genre,
+  countryFilters,
+  selectedTourIds,
   onCountrySelect,
-  onBboxSelect,
+  onBboxCountries,
   onClearGenre,
 }) {
   const mapContainer = useRef(null);
   const map = useRef(null);
   const mapReady = useRef(false);
   const onCountrySelectRef = useRef(onCountrySelect);
-  const onBboxSelectRef = useRef(onBboxSelect);
+  const onBboxCountriesRef = useRef(onBboxCountries);
   const genreRef = useRef(genre);
-  const bboxModeRef = useRef(false);
-  const bboxStartRef = useRef(null);
+  const drawModeRef = useRef(false);
+  const drawPointsRef = useRef(null);
+  const drawFinishedAtRef = useRef(0);
 
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [bboxMode, setBboxMode] = useState(false);
-  const [bboxRect, setBboxRect] = useState(null);
+  const [drawMode, setDrawMode] = useState(false);
 
   const token = import.meta.env.VITE_MAPBOX_TOKEN;
 
@@ -44,53 +61,44 @@ function MapView({
   }, [onCountrySelect]);
 
   useEffect(() => {
-    onBboxSelectRef.current = onBboxSelect;
-  }, [onBboxSelect]);
+    onBboxCountriesRef.current = onBboxCountries;
+  }, [onBboxCountries]);
 
   useEffect(() => {
     genreRef.current = genre;
   }, [genre]);
 
   useEffect(() => {
-    bboxModeRef.current = bboxMode;
-    if (!bboxMode) {
-      setBboxRect(null);
-      bboxStartRef.current = null;
+    drawModeRef.current = drawMode;
+    if (map.current) {
+      map.current.getCanvas().style.cursor = drawMode ? 'crosshair' : '';
+    }
+    if (!drawMode) {
+      drawPointsRef.current = null;
+      if (map.current) updateDrawPath(map.current, null);
       map.current?.dragPan.enable();
     }
-  }, [bboxMode]);
+  }, [drawMode]);
 
   const updateMapData = useCallback(async (activeGenre) => {
     if (!map.current || !mapReady.current) return;
 
+    const hasFilter = !!activeGenre;
+
     try {
-      const params = activeGenre ? { genre: activeGenre } : {};
-      const geojson = await api.getCountryGeoJSON(params);
+      const countryParams = activeGenre ? { genre: activeGenre } : {};
+      const geojson = await api.getCountryGeoJSON(countryParams);
       map.current.getSource(COUNTRY_SOURCE)?.setData(geojson);
       map.current.setPaintProperty(
         COUNTRY_FILL,
         'fill-color',
-        buildChoroplethFillColor(geojson.features, !!activeGenre)
+        buildChoroplethFillColor(geojson.features, hasFilter)
       );
       map.current.setPaintProperty(
         COUNTRY_FILL,
         'fill-opacity',
-        buildFillOpacity(selectedIso2, !!activeGenre)
+        buildFillOpacity(selectedIso2, hasFilter)
       );
-
-      if (activeGenre) {
-        const artistGeo = await api.getArtistGeoJSON({ genre: activeGenre });
-        if (map.current.getSource(ARTISTS_SOURCE)) {
-          map.current.getSource(ARTISTS_SOURCE).setData(artistGeo);
-        }
-        setArtistLayersVisible(map.current, true);
-      } else {
-        setArtistLayersVisible(map.current, false);
-        map.current.getSource(ARTISTS_SOURCE)?.setData({
-          type: 'FeatureCollection',
-          features: [],
-        });
-      }
     } catch (err) {
       console.error('Failed to update map data:', err);
     }
@@ -99,6 +107,43 @@ function MapView({
   useEffect(() => {
     updateMapData(genre);
   }, [genre, updateMapData]);
+
+  useEffect(() => {
+    if (!map.current || !mapReady.current) return;
+
+    const loadTours = async () => {
+      if (!selectedTourIds?.length) {
+        setTourLayersVisible(map.current, false);
+        return;
+      }
+      try {
+        const tourGeo = await api.getToursGeoJSON({
+          ids: selectedTourIds.join(','),
+        });
+        map.current.getSource(TOURS_SOURCE)?.setData(tourGeo);
+        setTourLayersVisible(map.current, tourGeo.features?.length > 0);
+
+        if (tourGeo.features?.length > 0) {
+          const bounds = new mapboxgl.LngLatBounds();
+          for (const f of tourGeo.features) {
+            if (f.geometry.type === 'Point') {
+              bounds.extend(f.geometry.coordinates);
+            } else if (f.geometry.type === 'LineString') {
+              for (const coord of f.geometry.coordinates) bounds.extend(coord);
+            }
+          }
+          if (!bounds.isEmpty()) {
+            map.current.fitBounds(bounds, { padding: 80, maxZoom: 6 });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load tours:', err);
+        setTourLayersVisible(map.current, false);
+      }
+    };
+
+    loadTours();
+  }, [selectedTourIds]);
 
   useEffect(() => {
     if (!map.current?.getLayer(COUNTRY_FILL)) return;
@@ -115,31 +160,21 @@ function MapView({
     ]);
   }, [selectedIso2, genre]);
 
-  const finishBbox = useCallback(async (start, end) => {
-    if (!map.current || !start || !end) return;
+  const finishDraw = useCallback(async (points) => {
+    if (!map.current) return;
 
-    const sw = map.current.unproject([Math.min(start.x, end.x), Math.max(start.y, end.y)]);
-    const ne = map.current.unproject([Math.max(start.x, end.x), Math.min(start.y, end.y)]);
-
-    const bbox = {
-      west: sw.lng,
-      south: sw.lat,
-      east: ne.lng,
-      north: ne.lat,
-    };
-
-    setBboxMode(false);
-    setBboxRect(null);
+    drawFinishedAtRef.current = Date.now();
+    setDrawMode(false);
+    updateDrawPath(map.current, null);
     map.current.dragPan.enable();
 
+    if (!points || points.length < 3) return;
+
     try {
-      const result = await api.searchBbox({
-        ...bbox,
-        genre: genreRef.current || undefined,
-      });
-      onBboxSelectRef.current?.(result.artists || [], bbox);
+      const result = await api.getPolygonCountries({ coordinates: points });
+      onBboxCountriesRef.current?.(result.countries || []);
     } catch (err) {
-      console.error('Bbox search failed:', err);
+      console.error('Polygon country search failed:', err);
     }
   }, []);
 
@@ -152,14 +187,29 @@ function MapView({
     if (map.current) return;
 
     mapboxgl.accessToken = token;
+    const savedView = loadSavedView();
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/dark-v11',
-      center: [10, 30],
-      zoom: 1.8,
+      center: savedView?.center || [10, 30],
+      zoom: savedView?.zoom ?? 1.8,
     });
 
     map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+    map.current.on('moveend', () => {
+      try {
+        sessionStorage.setItem(
+          MAP_VIEW_KEY,
+          JSON.stringify({
+            center: map.current.getCenter().toArray(),
+            zoom: map.current.getZoom(),
+          })
+        );
+      } catch {
+        /* storage full */
+      }
+    });
 
     map.current.on('error', (e) => {
       setError(`Map error: ${e.error?.message || 'Unknown error'}`);
@@ -167,33 +217,23 @@ function MapView({
     });
 
     const onMapMouseDown = (e) => {
-      if (!bboxModeRef.current) return;
+      if (!drawModeRef.current) return;
       map.current.dragPan.disable();
-      bboxStartRef.current = e.point;
-      setBboxRect({ left: e.point.x, top: e.point.y, width: 0, height: 0 });
+      drawPointsRef.current = [[e.lngLat.lng, e.lngLat.lat]];
+      updateDrawPath(map.current, drawPointsRef.current);
     };
 
     const onMapMouseMove = (e) => {
-      if (!bboxModeRef.current || !bboxStartRef.current) return;
-      const start = bboxStartRef.current;
-      setBboxRect({
-        left: Math.min(start.x, e.point.x),
-        top: Math.min(start.y, e.point.y),
-        width: Math.abs(e.point.x - start.x),
-        height: Math.abs(e.point.y - start.y),
-      });
+      if (!drawModeRef.current || !drawPointsRef.current) return;
+      drawPointsRef.current.push([e.lngLat.lng, e.lngLat.lat]);
+      updateDrawPath(map.current, drawPointsRef.current);
     };
 
-    const onMapMouseUp = (e) => {
-      if (!bboxModeRef.current || !bboxStartRef.current) return;
-      const start = bboxStartRef.current;
-      bboxStartRef.current = null;
-      if (Math.abs(e.point.x - start.x) > 10 && Math.abs(e.point.y - start.y) > 10) {
-        finishBbox(start, e.point);
-      } else {
-        setBboxRect(null);
-        map.current.dragPan.enable();
-      }
+    const onMapMouseUp = () => {
+      if (!drawModeRef.current || !drawPointsRef.current) return;
+      const points = drawPointsRef.current;
+      drawPointsRef.current = null;
+      finishDraw(points);
     };
 
     map.current.on('mousedown', onMapMouseDown);
@@ -233,10 +273,88 @@ function MapView({
           },
         });
 
-        addArtistClusterLayers(map.current);
+        addTourLayers(map.current);
+        addDrawLayers(map.current);
+
+        const tourStopPopup = new mapboxgl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+          offset: 14,
+          maxWidth: '300px',
+        });
+
+        const showStopPopup = (e) => {
+          const features = map.current.queryRenderedFeatures(e.point, {
+            layers: [TOUR_STOP_LAYER],
+          });
+          if (!features.length) return;
+
+          const city = features[0].properties.city_name || 'Tour stop';
+          const seen = new Set();
+          const lines = [];
+          for (const f of features) {
+            const p = f.properties;
+            const key = `${p.artist_name}|${p.tour_name}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const crowd = p.crowd_size
+              ? `<span class="tour-popup-crowd">👥 ${Number(p.crowd_size).toLocaleString('en-US')}</span>`
+              : '';
+            lines.push(
+              `<div class="tour-popup-row">
+                 <span class="tour-popup-artist">${p.artist_name || ''}</span>
+                 → ${p.tour_name || ''}${p.event_date ? ` <span class="tour-popup-date">(${p.event_date})</span>` : ''} ${crowd}
+               </div>`
+            );
+          }
+
+          tourStopPopup
+            .setLngLat(features[0].geometry.coordinates)
+            .setHTML(
+              `<div class="tour-popup">
+                 <div class="tour-popup-city">${city}</div>
+                 ${lines.join('')}
+               </div>`
+            )
+            .addTo(map.current);
+        };
+
+        map.current.on('mouseenter', TOUR_STOP_LAYER, (e) => {
+          map.current.getCanvas().style.cursor = 'pointer';
+          showStopPopup(e);
+        });
+        map.current.on('mousemove', TOUR_STOP_LAYER, showStopPopup);
+        map.current.on('mouseleave', TOUR_STOP_LAYER, () => {
+          if (!drawModeRef.current) map.current.getCanvas().style.cursor = '';
+          tourStopPopup.remove();
+        });
+
+        const tourLinePopup = new mapboxgl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+          maxWidth: '280px',
+        });
+
+        map.current.on('mouseenter', TOUR_LINE_LAYER, (e) => {
+          const f = e.features?.[0];
+          if (!f) return;
+          const p = f.properties;
+          tourLinePopup
+            .setLngLat(e.lngLat)
+            .setHTML(
+              `<div class="tour-popup">
+                 <div class="tour-popup-city">${p.artist_name || ''}</div>
+                 <div class="tour-popup-row">${p.tour_name || ''}${p.tour_year ? ` (${p.tour_year})` : ''}</div>
+               </div>`
+            )
+            .addTo(map.current);
+        });
+        map.current.on('mouseleave', TOUR_LINE_LAYER, () => {
+          tourLinePopup.remove();
+        });
 
         map.current.on('click', COUNTRY_FILL, (e) => {
-          if (bboxModeRef.current) return;
+          if (drawModeRef.current || Date.now() - drawFinishedAtRef.current < 400) return;
           const feature = e.features?.[0];
           if (!feature) return;
           const { iso2, name, artist_count } = feature.properties;
@@ -247,23 +365,12 @@ function MapView({
           });
         });
 
-        map.current.on('click', UNCLUSTERED_LAYER, (e) => {
-          if (bboxModeRef.current) return;
-          const f = e.features?.[0];
-          if (f?.properties?.id) {
-            window.location.href = `/artists/${f.properties.id}`;
-          }
-        });
-
         map.current.on('click', async (e) => {
-          if (bboxModeRef.current) return;
+          if (drawModeRef.current || Date.now() - drawFinishedAtRef.current < 400) return;
           const countryHits = map.current.queryRenderedFeatures(e.point, {
             layers: [COUNTRY_FILL],
           });
-          const artistHits = map.current.queryRenderedFeatures(e.point, {
-            layers: [UNCLUSTERED_LAYER],
-          });
-          if (countryHits.length > 0 || artistHits.length > 0) return;
+          if (countryHits.length > 0) return;
 
           try {
             const { lng, lat } = e.lngLat;
@@ -277,20 +384,14 @@ function MapView({
         });
 
         map.current.on('mouseenter', COUNTRY_FILL, () => {
-          if (!bboxModeRef.current) map.current.getCanvas().style.cursor = 'pointer';
+          if (!drawModeRef.current) map.current.getCanvas().style.cursor = 'pointer';
         });
         map.current.on('mouseleave', COUNTRY_FILL, () => {
-          if (!bboxModeRef.current) map.current.getCanvas().style.cursor = '';
-        });
-        map.current.on('mouseenter', UNCLUSTERED_LAYER, () => {
-          map.current.getCanvas().style.cursor = 'pointer';
-        });
-        map.current.on('mouseleave', UNCLUSTERED_LAYER, () => {
-          if (!bboxModeRef.current) map.current.getCanvas().style.cursor = '';
+          if (!drawModeRef.current) map.current.getCanvas().style.cursor = '';
         });
 
         mapReady.current = true;
-        if (genreRef.current) updateMapData(genreRef.current);
+        updateMapData(genreRef.current);
       } catch (err) {
         console.error('Failed to load country layer:', err);
       }
@@ -323,21 +424,12 @@ function MapView({
       <div ref={mapContainer} className="map-wrapper" />
       <MapControls
         genre={genre}
-        bboxMode={bboxMode}
-        onToggleBbox={() => setBboxMode((m) => !m)}
+        countryFilter={countryFilters?.length > 0}
+        drawMode={drawMode}
+        toursActive={selectedTourIds?.length > 0}
+        onToggleDraw={() => setDrawMode((m) => !m)}
         onClearGenre={onClearGenre}
       />
-      {bboxRect && (
-        <div
-          className="bbox-overlay"
-          style={{
-            left: bboxRect.left,
-            top: bboxRect.top,
-            width: bboxRect.width,
-            height: bboxRect.height,
-          }}
-        />
-      )}
       {isLoading && (
         <div className="loading-overlay">
           <div className="error-message">

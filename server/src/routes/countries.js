@@ -107,13 +107,14 @@ router.get('/:iso2/artists', async (req, res, next) => {
     let sql = `
       SELECT a.id, a.mbid, a.name, a.artist_type, a.formed_year, a.image_url, a.mb_score,
              COALESCE(
-               json_agg(DISTINCT g.name) FILTER (WHERE g.name IS NOT NULL),
-               '[]'
+               (SELECT json_agg(sub.name ORDER BY sub.name)
+                FROM (SELECT DISTINCT g2.name FROM artist_genres ag3
+                      JOIN genres g2 ON g2.id = ag3.genre_id
+                      WHERE ag3.artist_id = a.id) sub),
+               '[]'::json
              ) AS genres
       FROM artists a
       JOIN countries c ON c.id = a.country_id
-      LEFT JOIN artist_genres ag ON ag.artist_id = a.id
-      LEFT JOIN genres g ON g.id = ag.genre_id
     `;
     const params = [iso2];
     const conditions = ['c.iso_alpha2 = $1'];

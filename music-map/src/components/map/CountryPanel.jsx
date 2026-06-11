@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
+import { normalizeGenres } from '../../utils/normalizeGenres';
 import './CountryPanel.css';
 
 function CountryPanel({ country, genre, onClose }) {
@@ -13,16 +14,21 @@ function CountryPanel({ country, genre, onClose }) {
 
     setLoading(true);
     Promise.all([
-      api.getCountryArtists(country.iso_alpha2, {
+      api.searchArtists({
+        country: country.iso_alpha2,
+        genre: genre || undefined,
         limit: 6,
         sort: 'popular',
-        genre: genre || undefined,
       }),
       api.getCountry(country.iso_alpha2).catch(() => null),
     ])
       .then(([artistsData, countryData]) => {
         setArtists(artistsData.artists || []);
         setTopGenres(countryData?.top_genres || []);
+      })
+      .catch((err) => {
+        console.error('Country panel load failed:', err);
+        setArtists([]);
       })
       .finally(() => setLoading(false));
   }, [country?.iso_alpha2, genre]);
@@ -57,29 +63,34 @@ function CountryPanel({ country, genre, onClose }) {
       {loading && <p className="country-panel-muted">Loading...</p>}
 
       {!loading && artists.length === 0 && (
-        <p className="country-panel-muted">No artists yet. Run MusicBrainz sync.</p>
+        <p className="country-panel-muted">
+          {genre ? `No ${genre} artists in this country.` : 'No artists for this country.'}
+        </p>
       )}
 
       <ul className="country-panel-artists">
-        {artists.map((artist) => (
-          <li key={artist.id}>
-            <Link to={`/artists/${artist.id}`} className="country-panel-artist">
-              {artist.image_url ? (
-                <img src={artist.image_url} alt="" className="artist-thumb" />
-              ) : (
-                <div className="artist-thumb artist-thumb-placeholder">♪</div>
-              )}
-              <div className="artist-thumb-info">
-                <span className="artist-thumb-name">{artist.name}</span>
-                {artist.genres?.length > 0 && (
-                  <span className="artist-thumb-genres">
-                    {artist.genres.slice(0, 2).join(' · ')}
-                  </span>
+        {artists.map((artist) => {
+          const tags = normalizeGenres(artist.genres);
+          return (
+            <li key={artist.id}>
+              <Link to={`/artists/${artist.id}`} className="country-panel-artist">
+                {artist.image_url && artist.image_url.startsWith('http') ? (
+                  <img src={artist.image_url} alt="" className="artist-thumb" />
+                ) : (
+                  <div className="artist-thumb artist-thumb-placeholder">♪</div>
                 )}
-              </div>
-            </Link>
-          </li>
-        ))}
+                <div className="artist-thumb-info">
+                  <span className="artist-thumb-name">{artist.name}</span>
+                  {tags.length > 0 && (
+                    <span className="artist-thumb-genres">
+                      {tags.slice(0, 2).join(' · ')}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
 
       {country.iso_alpha2 && (

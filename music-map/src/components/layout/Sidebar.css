@@ -197,3 +197,206 @@
   font-size: 1.1rem;
   cursor: pointer;
 }
+
+.sidebar-tabs {
+  display: flex;
+  margin: 0 1rem 0.75rem;
+  border-radius: 8px;
+  background: #1a1f2e;
+  padding: 3px;
+  gap: 3px;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 0.45rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #9aa8c7;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sidebar-tab.active {
+  background: #2d3a5c;
+  color: #fff;
+}
+
+.sidebar-tab-badge {
+  background: #f5c542;
+  color: #1a1f2e;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 0.05rem 0.45rem;
+}
+
+.tour-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 1rem 1rem;
+}
+
+.tour-clear-btn {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.tour-group {
+  margin-bottom: 1rem;
+}
+
+.tour-group-artist {
+  display: block;
+  font-weight: 700;
+  color: #fff;
+  font-size: 0.92rem;
+  margin-bottom: 0.4rem;
+  text-decoration: none;
+}
+
+.tour-group-artist:hover {
+  color: #f5c542;
+}
+
+.tour-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.tour-item:hover {
+  background: #1e2640;
+}
+
+.tour-item input[type='checkbox'] {
+  margin-top: 0.2rem;
+  accent-color: #f5c542;
+  cursor: pointer;
+}
+
+.tour-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.tour-item-name {
+  font-size: 0.85rem;
+  color: #dce3f5;
+}
+
+.tour-item-meta {
+  font-size: 0.75rem;
+  color: #7d8db5;
+}
+
+.sidebar-nav-add {
+  color: #f5c542 !important;
+  font-weight: 600;
+}
+
+.country-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.country-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #2d3a5c;
+  color: #dce6ff;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.55rem;
+  border-radius: 12px;
+}
+
+.country-chip button {
+  background: none;
+  border: none;
+  color: #9ab0e8;
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  line-height: 1;
+}
+
+.country-chip button:hover {
+  color: #fff;
+}
+
+.tour-status-filters {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.tour-status-chip {
+  flex: 1;
+  padding: 0.35rem 0.4rem;
+  background: #1a1f2e;
+  border: 1px solid #2a3148;
+  border-radius: 6px;
+  color: #9aa8c7;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.tour-status-chip.active {
+  background: #2d3a5c;
+  border-color: #4d6296;
+  color: #fff;
+}
+
+.tour-status-badge {
+  margin-left: 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+
+.tour-status-past {
+  background: #2a3148;
+  color: #8b98b8;
+}
+
+.tour-status-current {
+  background: #1d4a2f;
+  color: #7ce0a3;
+}
+
+.tour-status-future {
+  background: #4a3a1d;
+  color: #f5c542;
+}
+
+.tour-item-edit {
+  margin-left: auto;
+  color: #5d6c91;
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.tour-item-edit:hover {
+  color: #f5c542;
+  background: #1a1f2e;
+}

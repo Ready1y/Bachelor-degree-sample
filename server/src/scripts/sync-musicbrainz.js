@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'url';
 import { query, pool } from '../db/pool.js';
-import { MUSIC_COUNTRIES, ARTISTS_PER_COUNTRY } from '../config.js';
+import { MUSIC_COUNTRIES, ARTISTS_PER_COUNTRY, EXCLUDED_COUNTRIES } from '../config.js';
 import {
   findAreaMbid,
   searchPopularArtists,
@@ -212,6 +212,7 @@ async function syncCountry(country) {
 }
 
 export async function runSync(countries = MUSIC_COUNTRIES) {
+  countries = countries.filter((c) => !EXCLUDED_COUNTRIES.includes(c.iso2));
   console.log(
     `Syncing top ${ARTISTS_PER_COUNTRY} artists for ${countries.length} countries...\n`
   );
